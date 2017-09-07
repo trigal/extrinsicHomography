@@ -18,7 +18,7 @@
     <item>
      <layout class="QVBoxLayout" name="verticalLayout">
       <item>
-       <widget class="cvimagewidget" name="opencv" native="true"/>
+       <widget class="CVImageWidget" name="opencv" native="true"/>
       </item>
       <item>
        <widget class="QPushButton" name="quitButton">
@@ -54,9 +54,9 @@
  <layoutdefault spacing="6" margin="11"/>
  <customwidgets>
   <customwidget>
-   <class>cvimagewidget</class>
+   <class>CVImageWidget</class>
    <extends>QWidget</extends>
-   <header location="global">cvimagewidget.h</header>
+   <header location="global">CVImageWidget.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>
