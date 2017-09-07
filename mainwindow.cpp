@@ -1,8 +1,170 @@
+//http://develnoter.blogspot.it/2012/05/integrating-opencv-in-qt-gui.html
+
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "CVImageWidget.h"
 
+#include <iostream>
+#include <string>     // std::string, std::stof
+
 #include <opencv2/opencv.hpp>
+
+
+using namespace std;
+using namespace cv;
+
+cv::Mat getCameraRototraslation(float theta, float dx, float dy, float dz)
+{
+    // homogeneous rotation matrix on X axis for roll correction ---------------------------------------
+    cv::Mat R_theta = (cv::Mat_<float>(4, 4) <<
+                       1, 0,           0,            0,
+                       0, cos(-theta), -sin(-theta), 0,
+                       0, sin(-theta), cos(-theta),  0,
+                       0, 0, 0,            1);
+
+    // First rotation matrix for CameraToWorld rotation  --------------------------------------------------
+    float rot = - CV_PI / 2;
+    cv::Mat R1 = (cv::Mat_<float>(4, 4) <<
+                  1, 0,        0,         0,
+                  0, cos(rot), -sin(rot), 0,
+                  0, sin(rot), cos(rot),  0,
+                  0, 0, 0,         1);
+
+    //Create as many rotations as needed
+    rot = CV_PI / 2;
+    cv::Mat R2 = (cv::Mat_<float>(4, 4) <<
+                  cos(rot),  0, sin(rot), 0,
+                  0,         1, 0,        0,
+                  -sin(rot), 0, cos(rot), 0,
+                  0, 0, 0,        1);
+
+    // Compose final rotation matrix
+    cv::Mat R = Mat::zeros(4, 4, CV_32F);
+    R = R1 * R2 * R_theta ;
+
+    // traslation matrix for CameraToWord rotation ---------------------------------------------------------------------------------
+    cv::Mat T = (cv::Mat_<float>(4, 4) <<
+                 1, 0, 0, dx,
+                 0, 1, 0, dy,
+                 0, 0, 1, dz,
+                 0, 0, 0, 1);
+
+    // Compose rototraslation matrix
+    cv::Mat RT = Mat::zeros(4, 4, CV_32F);
+    RT = T * R ;
+
+    return RT;
+}
+cv::Mat computeBEV(float dx_, float dy_, float dz_, float theta_, float focal, float cx, float cy, cv::Mat &inputImage)
+{
+
+    float dx, dy, dz, theta;
+
+    dx = dx_;
+    dy = dy_;
+    dz = dz_;
+    theta = theta_;
+
+//    string line;
+//    ifstream myfile  ("/tmp/params.txt");
+//    try
+//    {
+//        if (myfile.is_open())
+//        {
+//            getline (myfile, line);
+//            dx = 0.0f; //stof(line);
+//            getline (myfile, line);
+//            dy = 0.0f; //stof(line);
+//            getline (myfile, line);
+//            dz = 0.0f; //stof(line);
+//            getline (myfile, line);
+//            theta = 0.0f; //stof(line);
+
+//            myfile.close();
+//        }
+//        else
+//            return cv::Mat();
+//    }
+//    catch (...)
+//    {
+//        cout << "NO FILE FOR BEV" << endl;
+//        return cv::Mat();
+//    }
+
+    //BEV parameters
+    float bev_width = 1280;//700; // In Pixels!!
+    float bev_height = 1024;//700; // In Pixels!!
+
+    //Camera intrinsic parameters
+
+    cv::Mat BEVImage;
+
+    //Read image file
+
+    //Create Camera Matrix K
+    cv::Mat K = (Mat_<float>(3, 4) <<
+                 focal, 0, cx, 0,
+                 0, focal, cy, 0,
+                 0,  0,  1, 0);
+
+
+    //Get the rototraslation CameraToWorld
+    cv::Mat RT = getCameraRototraslation(theta, dx, dy, dz);
+
+    //1st: create the 4 corners (p1, p2, p3, p4) of the rectangular area in the world frame (located on the road)
+    //In homogeneous coordinates (in meters!)
+    cv::Mat points_3d = (Mat_<float>(4, 4) <<
+                         8, 8   , 30 , 30,
+                         8 , -8 , -8 , 8,
+                         0  , 0   , 0   , 0,
+                         1  , 1   , 1   , 1);
+
+    //2nd: create the 4 corners of the BEV image (in pixels!)
+    cv::Mat points_bev = (Mat_<float>(2, 4) <<
+                          0         , bev_width,
+                          bev_width , 0,
+                          bev_height, bev_height,
+                          0         , 0);
+
+    //Invert rototraslation (CameraToWorld -> WorldToCamera)
+    cv::Mat WorldToCam = RT.inv();
+
+    //Calculate the projection of the 3d points into the original image plane using the pinhole model
+    cv::Mat points_2d = K * WorldToCam * points_3d ;
+
+    //Normalize homogeneous 2d points
+    for (int i = 0; i < 4; ++i)
+    {
+        points_2d.col(i) /= points_2d.at<float>(2, i);
+    } ;
+
+    //OpenCV stuff
+    cv::Mat image_points = Mat::zeros(1, 4, CV_32FC2);
+    cv::Mat world_points = Mat::zeros(1, 4, CV_32FC2);
+
+    for (int i = 0; i < 4; ++i)
+    {
+        image_points.at<Vec2f>(0, i)[0] = points_2d.at<float>(0, i);
+        image_points.at<Vec2f>(0, i)[1] = points_2d.at<float>(1, i);
+
+        world_points.at<Vec2f>(0, i)[0] = points_bev.at<float>(0, i);
+        world_points.at<Vec2f>(0, i)[1] = points_bev.at<float>(1, i);
+    }
+
+    //Compute Homography H
+    cv::Mat H = cv::findHomography(image_points, world_points);
+
+    //Create the BEV image
+    warpPerspective(inputImage, BEVImage, H, cvSize(bev_width, bev_height), INTER_LINEAR);
+
+    //namedWindow( "BEV", WINDOW_AUTOSIZE );// Create a window for display.
+    //imshow( "BEV", BEVImage );                   // Show our image inside it.
+    //namedWindow( "Original Image", WINDOW_AUTOSIZE );// Create a window for display.
+    //imshow( "Original Image", inputImage );                   // Show our image inside it.
+    //waitKey(10);
+    return BEVImage;
+
+}
 
 
 
@@ -11,9 +173,13 @@ MainWindow::MainWindow(QWidget *parent) :
     ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    cv::Mat image = cv::imread("/tmp/augusto.jpg", true);
-    CVImageWidget &opencv = *ui->opencv;
-    opencv.showImage(image);
+    cv::Mat image = cv::imread("/tmp/calibration_image_20170803.png", true);
+    cv::Mat output = computeBEV(0, 0, 1.65, -0.07, 1609.425052f, 626.603378f, 453.075294f, image);
+
+    CVImageWidget &opencv_before = *ui->opencv;
+    CVImageWidget &opencv_after  = *ui->opencv2;
+    opencv_before.showImage(image);
+    opencv_after.showImage(output);
 
 
 }

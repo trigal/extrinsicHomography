@@ -41,7 +41,8 @@ LIBS += -L/usr/local/lib \
         -lopencv_highgui \
         -lopencv_imgproc \
         -lopencv_imgcodecs \
-        -lopencv_flann
+        -lopencv_flann \
+        -lopencv_calib3d
 
 
 
