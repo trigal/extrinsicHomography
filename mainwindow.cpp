@@ -193,3 +193,14 @@ void MainWindow::on_quitButton_clicked()
 {
     QCoreApplication::quit();
 }
+
+void MainWindow::on_horizontalSlider_sliderMoved(int position)
+{
+    cv::Mat image = cv::imread("/tmp/calibration_image_20170803.png", true);
+    cv::Mat output = computeBEV(0, 0, 1.65, position / 100.0f, 1609.425052f, 626.603378f, 453.075294f, image);
+
+    CVImageWidget &opencv_before = *ui->opencv;
+    CVImageWidget &opencv_after  = *ui->opencv2;
+    opencv_before.showImage(image);
+    opencv_after.showImage(output);
+}

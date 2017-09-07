@@ -20,6 +20,8 @@ public:
 private slots:
     void on_quitButton_clicked();
 
+    void on_horizontalSlider_sliderMoved(int position);
+
 private:
     Ui::MainWindow *ui;
 };
