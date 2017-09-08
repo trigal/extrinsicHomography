@@ -12,11 +12,11 @@
 using namespace std;
 using namespace cv;
 
-cv::Mat getCameraRototraslation(float pitchCorrection, float yawCorrection, float dx, float dy, float dz)
+cv::Mat getCameraRototraslation(float pitchCorrection, float yawCorrection, float rollCorrection, float dx, float dy, float dz)
 {
 
     // First rotation matrix for CameraToWorld rotation  --------------------------------------------------
-    float rot = - CV_PI / 2;
+    float rot = - CV_PI / 2 + rollCorrection;
     cv::Mat R1 = (cv::Mat_<float>(4, 4) <<
                   1, 0,        0,         0,
                   0, cos(rot), -sin(rot), 0,
@@ -55,54 +55,27 @@ cv::Mat getCameraRototraslation(float pitchCorrection, float yawCorrection, floa
 
     return RT;
 }
-cv::Mat computeBEV(float dx_, float dy_, float dz_, float pitch_, float yaw_, float focal, float cx, float cy, cv::Mat &inputImage)
+cv::Mat computeBEV(float dx_, float dy_, float dz_, float pitch_, float yaw_, float roll_, float focal, float cx, float cy, cv::Mat &inputImage)
 {
 
-    float dx, dy, dz, pitch, yaw;
+    float dx, dy, dz, pitch, yaw, roll;
 
     dx = dx_;
     dy = dy_;
     dz = dz_;
     pitch = pitch_;
     yaw = yaw_;
-
-//    string line;
-//    ifstream myfile  ("/tmp/params.txt");
-//    try
-//    {
-//        if (myfile.is_open())
-//        {
-//            getline (myfile, line);
-//            dx = 0.0f; //stof(line);
-//            getline (myfile, line);
-//            dy = 0.0f; //stof(line);
-//            getline (myfile, line);
-//            dz = 0.0f; //stof(line);
-//            getline (myfile, line);
-//            theta = 0.0f; //stof(line);
-
-//            myfile.close();
-//        }
-//        else
-//            return cv::Mat();
-//    }
-//    catch (...)
-//    {
-//        cout << "NO FILE FOR BEV" << endl;
-//        return cv::Mat();
-//    }
+    roll = roll_;
 
     //BEV parameters
     float bev_width = 1280;//700; // In Pixels!!
     float bev_height = 1024;//700; // In Pixels!!
 
-    //Camera intrinsic parameters
-
     cv::Mat BEVImage;
 
     //Read image file
 
-    //Create Camera Matrix K
+    //Create Camera Matrix K with intrinsic parameters
     cv::Mat K = (Mat_<float>(3, 4) <<
                  focal, 0, cx, 0,
                  0, focal, cy, 0,
@@ -110,7 +83,7 @@ cv::Mat computeBEV(float dx_, float dy_, float dz_, float pitch_, float yaw_, fl
 
 
     //Get the rototraslation CameraToWorld
-    cv::Mat RT = getCameraRototraslation(pitch, yaw, dx, dy, dz);
+    cv::Mat RT = getCameraRototraslation(pitch, yaw, roll, dx, dy, dz);
 
     //1st: create the 4 corners (p1, p2, p3, p4) of the rectangular area in the world frame (located on the road)
     //In homogeneous coordinates (in meters!)
@@ -183,7 +156,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     img_in = cv::imread("/tmp/calibration_image_20170803.png", true);
 
     // pitch è l'originale yaw in coordinate camera ...
-    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, roll, 1609.425052f, 626.603378f, 453.075294f, img_in);
 
     CVImageWidget &cvwidgetA = *ui->opencvA;
     CVImageWidget &cvwidgetB  = *ui->opencvB;
@@ -205,8 +178,8 @@ void MainWindow::on_quitButton_clicked()
 void MainWindow::on_sliderX_sliderMoved(int position)
 {
     dx = position / 10.0f;
-    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
-    ui->statusBar->showMessage("x correction: " + QString::number(dx), 2000);
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, roll, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("dx: " + QString::number(dx) + " dy: " + QString::number(dy) + " dz: " + QString::number(dz) + " roll: " + QString::number(roll) + "(" + QString::number(roll * 180.0f / M_PI, 'f', 2) + "°) pitch: " + QString::number(pitch) + "(" + QString::number(pitch * 180.0f / M_PI, 'f', 2) + "°) yaw: " + QString::number(yaw) + "(" + QString::number(yaw * 180.0f / M_PI, 'f', 2) + "°)"     );
     ui->opencvA->showImage(img_in);
     ui->opencvB->showImage(img_out);
 }
@@ -214,8 +187,8 @@ void MainWindow::on_sliderX_sliderMoved(int position)
 void MainWindow::on_sliderY_sliderMoved(int position)
 {
     dy = position / 10.0f;
-    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
-    ui->statusBar->showMessage("y correction: " + QString::number(dy), 2000);
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, roll, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("dx: " + QString::number(dx) + " dy: " + QString::number(dy) + " dz: " + QString::number(dz) + " roll: " + QString::number(roll) + "(" + QString::number(roll * 180.0f / M_PI, 'f', 2) + "°) pitch: " + QString::number(pitch) + "(" + QString::number(pitch * 180.0f / M_PI, 'f', 2) + "°) yaw: " + QString::number(yaw) + "(" + QString::number(yaw * 180.0f / M_PI, 'f', 2) + "°)"     );
     ui->opencvA->showImage(img_in);
     ui->opencvB->showImage(img_out);
 }
@@ -223,27 +196,34 @@ void MainWindow::on_sliderY_sliderMoved(int position)
 void MainWindow::on_sliderZ_sliderMoved(int position)
 {
     dz = position / 20.0f;
-    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
-    ui->statusBar->showMessage("z correction: " + QString::number(dz), 2000);
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, roll, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("dx: " + QString::number(dx) + " dy: " + QString::number(dy) + " dz: " + QString::number(dz) + " roll: " + QString::number(roll) + "(" + QString::number(roll * 180.0f / M_PI, 'f', 2) + "°) pitch: " + QString::number(pitch) + "(" + QString::number(pitch * 180.0f / M_PI, 'f', 2) + "°) yaw: " + QString::number(yaw) + "(" + QString::number(yaw * 180.0f / M_PI, 'f', 2) + "°)"     );
     ui->opencvA->showImage(img_in);
     ui->opencvB->showImage(img_out);
 }
 
-void MainWindow::on_sliderRoll_sliderMoved(int position) {}
+void MainWindow::on_sliderRoll_sliderMoved(int position)
+{
+    roll = position / 1000.0f;
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, roll, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("dx: " + QString::number(dx) + " dy: " + QString::number(dy) + " dz: " + QString::number(dz) + " roll: " + QString::number(roll) + "(" + QString::number(roll * 180.0f / M_PI, 'f', 2) + "°) pitch: " + QString::number(pitch) + "(" + QString::number(pitch * 180.0f / M_PI, 'f', 2) + "°) yaw: " + QString::number(yaw) + "(" + QString::number(yaw * 180.0f / M_PI, 'f', 2) + "°)"     );
+    ui->opencvA->showImage(img_in);
+    ui->opencvB->showImage(img_out);
+}
 
 void MainWindow::on_sliderPitch_sliderMoved(int position)
 {
     pitch = position / 1000.0f;
-    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
-    ui->statusBar->showMessage("Pitch Correction: " + QString::number(pitch), 2000);
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, roll, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("dx: " + QString::number(dx) + " dy: " + QString::number(dy) + " dz: " + QString::number(dz) + " roll: " + QString::number(roll) + "(" + QString::number(roll * 180.0f / M_PI, 'f', 2) + "°) pitch: " + QString::number(pitch) + "(" + QString::number(pitch * 180.0f / M_PI, 'f', 2) + "°) yaw: " + QString::number(yaw) + "(" + QString::number(yaw * 180.0f / M_PI, 'f', 2) + "°)"     );
     ui->opencvA->showImage(img_in);
     ui->opencvB->showImage(img_out);
 }
 void MainWindow::on_sliderYaw_sliderMoved(int position)
 {
     yaw = position / 1000.0f;
-    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
-    ui->statusBar->showMessage("Yaw Correction: " + QString::number(yaw), 2000);
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, roll, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("dx: " + QString::number(dx) + " dy: " + QString::number(dy) + " dz: " + QString::number(dz) + " roll: " + QString::number(roll) + "(" + QString::number(roll * 180.0f / M_PI, 'f', 2) + "°) pitch: " + QString::number(pitch) + "(" + QString::number(pitch * 180.0f / M_PI, 'f', 2) + "°) yaw: " + QString::number(yaw) + "(" + QString::number(yaw * 180.0f / M_PI, 'f', 2) + "°)"     );
     ui->opencvA->showImage(img_in);
     ui->opencvB->showImage(img_out);
 }

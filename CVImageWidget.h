@@ -66,7 +66,7 @@ protected:
 
     void resizeEvent(QResizeEvent *event)
     {
-        _qimage.size().width();
+
     }
 
     QImage _qimage;
