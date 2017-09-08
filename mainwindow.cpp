@@ -12,14 +12,8 @@
 using namespace std;
 using namespace cv;
 
-cv::Mat getCameraRototraslation(float theta, float dx, float dy, float dz)
+cv::Mat getCameraRototraslation(float pitchCorrection, float yawCorrection, float dx, float dy, float dz)
 {
-    // homogeneous rotation matrix on X axis for roll correction ---------------------------------------
-    cv::Mat R_theta = (cv::Mat_<float>(4, 4) <<
-                       1, 0,           0,            0,
-                       0, cos(-theta), -sin(-theta), 0,
-                       0, sin(-theta), cos(-theta),  0,
-                       0, 0, 0,            1);
 
     // First rotation matrix for CameraToWorld rotation  --------------------------------------------------
     float rot = - CV_PI / 2;
@@ -30,12 +24,19 @@ cv::Mat getCameraRototraslation(float theta, float dx, float dy, float dz)
                   0, 0, 0,         1);
 
     //Create as many rotations as needed
-    rot = CV_PI / 2;
+    rot = CV_PI / 2 + yawCorrection;
     cv::Mat R2 = (cv::Mat_<float>(4, 4) <<
                   cos(rot),  0, sin(rot), 0,
                   0,         1, 0,        0,
                   -sin(rot), 0, cos(rot), 0,
                   0, 0, 0,        1);
+
+    // homogeneous rotation matrix on X axis for roll correction ---------------------------------------
+    cv::Mat R_theta = (cv::Mat_<float>(4, 4) <<
+                       1, 0,           0,            0,
+                       0, cos(-pitchCorrection), -sin(-pitchCorrection), 0,
+                       0, sin(-pitchCorrection), cos(-pitchCorrection),  0,
+                       0, 0, 0,            1);
 
     // Compose final rotation matrix
     cv::Mat R = Mat::zeros(4, 4, CV_32F);
@@ -54,15 +55,16 @@ cv::Mat getCameraRototraslation(float theta, float dx, float dy, float dz)
 
     return RT;
 }
-cv::Mat computeBEV(float dx_, float dy_, float dz_, float theta_, float focal, float cx, float cy, cv::Mat &inputImage)
+cv::Mat computeBEV(float dx_, float dy_, float dz_, float pitch_, float yaw_, float focal, float cx, float cy, cv::Mat &inputImage)
 {
 
-    float dx, dy, dz, theta;
+    float dx, dy, dz, pitch, yaw;
 
     dx = dx_;
     dy = dy_;
     dz = dz_;
-    theta = theta_;
+    pitch = pitch_;
+    yaw = yaw_;
 
 //    string line;
 //    ifstream myfile  ("/tmp/params.txt");
@@ -108,7 +110,7 @@ cv::Mat computeBEV(float dx_, float dy_, float dz_, float theta_, float focal, f
 
 
     //Get the rototraslation CameraToWorld
-    cv::Mat RT = getCameraRototraslation(theta, dx, dy, dz);
+    cv::Mat RT = getCameraRototraslation(pitch, yaw, dx, dy, dz);
 
     //1st: create the 4 corners (p1, p2, p3, p4) of the rectangular area in the world frame (located on the road)
     //In homogeneous coordinates (in meters!)
@@ -166,11 +168,25 @@ cv::Mat computeBEV(float dx_, float dy_, float dz_, float theta_, float focal, f
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    img_in = cv::imread("/tmp/calibration_image_20170803.png", true);
-    img_out = computeBEV(0, 0, 1.65, -0.07, 1609.425052f, 626.603378f, 453.075294f, img_in);
 
-    CVImageWidget &cvwidgetA = *ui->opencv;
-    CVImageWidget &cvwidgetB  = *ui->opencv2;
+    dx = 0.0f;
+    dy = 0.0f;
+    dz = 1.65f; //altezza della camera da terra
+    roll = 0.0f;
+    pitch = -0.07f;
+    yaw = -0.07f;
+
+    ui->sliderX->setValue(0);
+    ui->sliderY->setValue(0);
+    ui->sliderZ->setValue((dz * 200 / 3) - 100);
+
+    img_in = cv::imread("/tmp/calibration_image_20170803.png", true);
+
+    // pitch è l'originale yaw in coordinate camera ...
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
+
+    CVImageWidget &cvwidgetA = *ui->opencvA;
+    CVImageWidget &cvwidgetB  = *ui->opencvB;
     cvwidgetA.showImage(img_in);
     cvwidgetB.showImage(img_out);
 
@@ -186,16 +202,48 @@ void MainWindow::on_quitButton_clicked()
     QCoreApplication::quit();
 }
 
-void MainWindow::on_horizontalSlider_sliderMoved(int position)
+void MainWindow::on_sliderX_sliderMoved(int position)
 {
-    cv::Mat image = cv::imread("/tmp/calibration_image_20170803.png", true);
-    cv::Mat output = computeBEV(0, 0, 1.65, position / 1000.0f, 1609.425052f, 626.603378f, 453.075294f, image);
+    dx = position / 10.0f;
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("x correction: " + QString::number(dx), 2000);
+    ui->opencvA->showImage(img_in);
+    ui->opencvB->showImage(img_out);
+}
 
-    CVImageWidget &opencv_before = *ui->opencv;
-    CVImageWidget &opencv_after  = *ui->opencv2;
-    opencv_before.showImage(image);
-    opencv_after.showImage(output);
+void MainWindow::on_sliderY_sliderMoved(int position)
+{
+    dy = position / 10.0f;
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("y correction: " + QString::number(dy), 2000);
+    ui->opencvA->showImage(img_in);
+    ui->opencvB->showImage(img_out);
+}
 
-    ui->statusBar->showMessage("z: " + QString::number(position / 1000.0f), 2000);
+void MainWindow::on_sliderZ_sliderMoved(int position)
+{
+    dz = position / 20.0f;
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("z correction: " + QString::number(dz), 2000);
+    ui->opencvA->showImage(img_in);
+    ui->opencvB->showImage(img_out);
+}
 
+void MainWindow::on_sliderRoll_sliderMoved(int position) {}
+
+void MainWindow::on_sliderPitch_sliderMoved(int position)
+{
+    pitch = position / 1000.0f;
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("Pitch Correction: " + QString::number(pitch), 2000);
+    ui->opencvA->showImage(img_in);
+    ui->opencvB->showImage(img_out);
+}
+void MainWindow::on_sliderYaw_sliderMoved(int position)
+{
+    yaw = position / 1000.0f;
+    img_out = computeBEV(dx, dy, dz, pitch, yaw, 1609.425052f, 626.603378f, 453.075294f, img_in);
+    ui->statusBar->showMessage("Yaw Correction: " + QString::number(yaw), 2000);
+    ui->opencvA->showImage(img_in);
+    ui->opencvB->showImage(img_out);
 }

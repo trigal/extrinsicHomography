@@ -20,13 +20,20 @@ public:
 
 private slots:
     void on_quitButton_clicked();
-    void on_horizontalSlider_sliderMoved(int position);
+    void on_sliderX_sliderMoved(int position);
+    void on_sliderY_sliderMoved(int position);
+    void on_sliderZ_sliderMoved(int position);
+    void on_sliderRoll_sliderMoved(int position);
+    void on_sliderPitch_sliderMoved(int position);
+    void on_sliderYaw_sliderMoved(int position);
 
 private:
     Ui::MainWindow *ui;
 
     cv::Mat img_in;
     cv::Mat img_out;
+
+    double dx, dy, dz, roll, pitch, yaw;
 };
 
 #endif // MAINWINDOW_H

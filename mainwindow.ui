@@ -18,13 +18,13 @@
     <item>
      <layout class="QHBoxLayout" name="horizontalLayout">
       <item>
-       <widget class="CVImageWidget" name="opencv" native="true">
-        <widget class="QSlider" name="horizontalSlider">
+       <widget class="CVImageWidget" name="opencvA" native="true">
+        <widget class="QSlider" name="sliderZ">
          <property name="geometry">
           <rect>
-           <x>10</x>
+           <x>40</x>
            <y>40</y>
-           <width>160</width>
+           <width>351</width>
            <height>16</height>
           </rect>
          </property>
@@ -32,7 +32,183 @@
           <number>-100</number>
          </property>
          <property name="maximum">
-          <number>108</number>
+          <number>100</number>
+         </property>
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+        </widget>
+        <widget class="QSlider" name="sliderY">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>20</y>
+           <width>351</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="minimum">
+          <number>-100</number>
+         </property>
+         <property name="maximum">
+          <number>100</number>
+         </property>
+         <property name="value">
+          <number>0</number>
+         </property>
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+        </widget>
+        <widget class="QSlider" name="sliderX">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>0</y>
+           <width>351</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="minimum">
+          <number>-100</number>
+         </property>
+         <property name="maximum">
+          <number>100</number>
+         </property>
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label">
+         <property name="geometry">
+          <rect>
+           <x>0</x>
+           <y>0</y>
+           <width>18</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>dx</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_2">
+         <property name="geometry">
+          <rect>
+           <x>0</x>
+           <y>19</y>
+           <width>18</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>dy</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_3">
+         <property name="geometry">
+          <rect>
+           <x>0</x>
+           <y>37</y>
+           <width>18</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>dz</string>
+         </property>
+        </widget>
+        <widget class="QSlider" name="sliderYaw">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>60</y>
+           <width>351</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="minimum">
+          <number>-100</number>
+         </property>
+         <property name="maximum">
+          <number>100</number>
+         </property>
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_4">
+         <property name="geometry">
+          <rect>
+           <x>0</x>
+           <y>100</y>
+           <width>27</width>
+           <height>17</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Roll</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_5">
+         <property name="geometry">
+          <rect>
+           <x>0</x>
+           <y>80</y>
+           <width>35</width>
+           <height>17</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Pitch</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_6">
+         <property name="geometry">
+          <rect>
+           <x>0</x>
+           <y>60</y>
+           <width>28</width>
+           <height>17</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Yaw</string>
+         </property>
+        </widget>
+        <widget class="QSlider" name="sliderPitch">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>80</y>
+           <width>351</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="minimum">
+          <number>-100</number>
+         </property>
+         <property name="maximum">
+          <number>100</number>
+         </property>
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+        </widget>
+        <widget class="QSlider" name="sliderRoll">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>100</y>
+           <width>351</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="minimum">
+          <number>-100</number>
+         </property>
+         <property name="maximum">
+          <number>100</number>
          </property>
          <property name="orientation">
           <enum>Qt::Horizontal</enum>
@@ -41,7 +217,9 @@
        </widget>
       </item>
       <item>
-       <widget class="CVImageWidget" name="opencv2" native="true"/>
+       <widget class="CVImageWidget" name="opencvB" native="true">
+        <zorder>opencvA</zorder>
+       </widget>
       </item>
      </layout>
     </item>
