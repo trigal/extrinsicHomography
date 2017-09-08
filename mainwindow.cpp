@@ -9,7 +9,6 @@
 
 #include <opencv2/opencv.hpp>
 
-
 using namespace std;
 using namespace cv;
 
@@ -158,29 +157,22 @@ cv::Mat computeBEV(float dx_, float dy_, float dz_, float theta_, float focal, f
     warpPerspective(inputImage, BEVImage, H, cvSize(bev_width, bev_height), INTER_LINEAR);
 
     //namedWindow( "BEV", WINDOW_AUTOSIZE );// Create a window for display.
-    //imshow( "BEV", BEVImage );                   // Show our image inside it.
-    //namedWindow( "Original Image", WINDOW_AUTOSIZE );// Create a window for display.
-    //imshow( "Original Image", inputImage );                   // Show our image inside it.
-    //waitKey(10);
+
     return BEVImage;
 
 }
 
 
-
-MainWindow::MainWindow(QWidget *parent) :
-    QMainWindow(parent),
-    ui(new Ui::MainWindow)
+MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    cv::Mat image = cv::imread("/tmp/calibration_image_20170803.png", true);
-    cv::Mat output = computeBEV(0, 0, 1.65, -0.07, 1609.425052f, 626.603378f, 453.075294f, image);
+    img_in = cv::imread("/tmp/calibration_image_20170803.png", true);
+    img_out = computeBEV(0, 0, 1.65, -0.07, 1609.425052f, 626.603378f, 453.075294f, img_in);
 
-    CVImageWidget &opencv_before = *ui->opencv;
-    CVImageWidget &opencv_after  = *ui->opencv2;
-    opencv_before.showImage(image);
-    opencv_after.showImage(output);
-
+    CVImageWidget &cvwidgetA = *ui->opencv;
+    CVImageWidget &cvwidgetB  = *ui->opencv2;
+    cvwidgetA.showImage(img_in);
+    cvwidgetB.showImage(img_out);
 
 }
 
@@ -197,10 +189,13 @@ void MainWindow::on_quitButton_clicked()
 void MainWindow::on_horizontalSlider_sliderMoved(int position)
 {
     cv::Mat image = cv::imread("/tmp/calibration_image_20170803.png", true);
-    cv::Mat output = computeBEV(0, 0, 1.65, position / 100.0f, 1609.425052f, 626.603378f, 453.075294f, image);
+    cv::Mat output = computeBEV(0, 0, 1.65, position / 1000.0f, 1609.425052f, 626.603378f, 453.075294f, image);
 
     CVImageWidget &opencv_before = *ui->opencv;
     CVImageWidget &opencv_after  = *ui->opencv2;
     opencv_before.showImage(image);
     opencv_after.showImage(output);
+
+    ui->statusBar->showMessage("z: " + QString::number(position / 1000.0f), 2000);
+
 }

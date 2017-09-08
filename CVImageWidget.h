@@ -11,7 +11,11 @@ class CVImageWidget : public QWidget
 {
     Q_OBJECT
 public:
-    explicit CVImageWidget(QWidget *parent = 0) : QWidget(parent) {}
+    explicit CVImageWidget(QWidget *parent = 0) : QWidget(parent)
+    {
+        size.setHeight(800);
+        size.setWidth(640);
+    }
 
     QSize sizeHint() const
     {
@@ -43,8 +47,10 @@ public slots:
         // (http://qt-project.org/doc/qt-4.8/qimage.html#QImage-6) is 3*width because each pixel
         // has three bytes.
         _qimage = QImage(_tmp.data, _tmp.cols, _tmp.rows, _tmp.cols * 3, QImage::Format_RGB888);
+        _qimage = _qimage.scaled(size);
 
-        this->setFixedSize(image.cols, image.rows);
+        //this->setFixedSize(image.cols, image.rows);
+        this->setFixedSize(size.width(), size.height());
 
         repaint();
     }
@@ -58,8 +64,14 @@ protected:
         painter.end();
     }
 
+    void resizeEvent(QResizeEvent *event)
+    {
+        _qimage.size().width();
+    }
+
     QImage _qimage;
     cv::Mat _tmp;
+    QSize size;
 };
 
 #endif // CVIMAGEWIDGET_H
